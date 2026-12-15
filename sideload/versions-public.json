@@ -1,11 +1,11 @@
 [
   {
     "version": "1.0",
-    "buildVersion": "52",
-    "date": "2026-12-14T12:37:07Z",
-    "localizedDescription": "Fixes the file picker not letting you select files on some sideloaded installs.",
-    "downloadURL": "ipa/Appwright-1.0-52.ipa",
-    "size": 62716139,
+    "buildVersion": "53",
+    "date": "2026-12-15T14:30:24Z",
+    "localizedDescription": "Several iOS SDKs side by side, with a default and a per-project choice. iOS 27.3 SDK. Run Swift Testing tests on your iPhone: ask the agent to write and run tests. What's New screen.",
+    "downloadURL": "ipa/Appwright-1.0-53.ipa",
+    "size": 63149950,
     "minOSVersion": "17.0"
   }
 ]
