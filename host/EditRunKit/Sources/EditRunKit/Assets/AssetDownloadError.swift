@@ -32,7 +32,7 @@ public enum AssetDownloadError: Error, Equatable, Sendable {
         case .badRedirect: "Download failed: the server sent an invalid redirect."
         case .httpStatus(let status): "Download failed: the server answered HTTP \(status)."
         case .tooLarge(let name): "\(name) is over 10 MB."
-        case .projectFull: "The project's assets would pass 50 MB."
+        case .projectFull: "The project's assets would pass 1 GB."
         case .contentMismatch(let name, let expected): "\(name) doesn't look like \(expected)."
         case .timedOut: "Download failed: it took longer than 60 seconds."
         case .transport(let detail): "Download failed: \(detail)"

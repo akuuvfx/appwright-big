@@ -171,7 +171,7 @@ public enum AgentTools {
                                 Parameter("contents", "The complete file contents."),
                                 Parameter("encoding", "text (default) for the contents as written, or base64 for binary data.", isRequired: false)]),
         Definition(name: "download_asset",
-                   description: "Download a file from an https URL into the project's assets: up to 10 MB per file, 50 MB per project, 10 downloads per request. The user sees each download. Only public servers work.",
+                   description: "Download a file from an https URL into the project's assets: up to 10 MB per file, 1 GB per project, 10 downloads per request. The user sees each download. Only public servers work.",
                    parameters: [Parameter("url", "The https URL of the file."), Parameter("name", assetNameDescription)]),
         Definition(name: viewAttachmentName,
                    description: "Look at one of the user's attached files: an image comes back as an image, a text file (json, csv, txt, md) as text up to 64 KB. Other kinds can't be viewed. \(maxAttachmentViews) calls per request.",

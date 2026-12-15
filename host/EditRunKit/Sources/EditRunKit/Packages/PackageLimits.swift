@@ -9,8 +9,8 @@ public struct PackageLimits: Equatable, Sendable {
     public var resourceFiles: Int
     public var resourceBytes: Int
 
-    public init(compressedBytes: Int = 25 << 20, extractedBytes: Int = 150 << 20, entries: Int = 10_000,
-                resourceFiles: Int = 2_000, resourceBytes: Int = 25 << 20) {
+    public init(compressedBytes: Int = 1024 << 20, extractedBytes: Int = 2048 << 20, entries: Int = 50_000,
+                resourceFiles: Int = 20_000, resourceBytes: Int = 1024 << 20) {
         self.compressedBytes = compressedBytes; self.extractedBytes = extractedBytes; self.entries = entries
         self.resourceFiles = resourceFiles; self.resourceBytes = resourceBytes
     }
@@ -40,7 +40,7 @@ public enum PackageArchiveError: Error, Equatable, Sendable {
         case .unsupportedGzip(let why): "The package archive uses an unsupported gzip feature (\(why))."
         case .truncated: "The package archive is cut short."
         case .corrupt(let why): "The package archive is corrupt (\(why))."
-        case .tooLarge: "The package is too large (limit 25 MB compressed, 150 MB unpacked)."
+        case .tooLarge: "The package is too large (limit 1 GB compressed, 2 GB unpacked)."
         case .tooManyEntries: "The package has too many files (limit 10,000)."
         case .badTar(let why): "The package archive is malformed (\(why))."
         case .unsupportedTar(let why): "The package archive uses an unsupported tar feature (\(why))."

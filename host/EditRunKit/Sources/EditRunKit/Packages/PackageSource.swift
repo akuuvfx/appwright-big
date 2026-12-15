@@ -49,7 +49,7 @@ public enum PackageSourceError: Error, Equatable, Sendable {
         case .noReleases(let id): "\(id) has no release tags like 1.2.3, so there is no version to use."
         case .notFound(let id): "Couldn't find \(id) on GitHub (is the repository public, and the tag real?)."
         case .rateLimited: "GitHub's anonymous rate limit was hit (60 requests an hour). Try again later."
-        case .tooLarge: "The package is too large (limit 25 MB compressed)."
+        case .tooLarge: "The package is too large (limit 1 GB compressed)."
         case .timedOut: "GitHub took too long to answer."
         case .badResponse: "GitHub's answer wasn't what was expected."
         case .network(let detail): "Couldn't reach GitHub: \(detail)"

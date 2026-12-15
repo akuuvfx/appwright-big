@@ -7,7 +7,7 @@ public enum ImportMapper {
         public let fileBytes: Int
         public let projectBytes: Int
         public init(fileBytes: Int, projectBytes: Int) { self.fileBytes = fileBytes; self.projectBytes = projectBytes }
-        public static let standard = Limits(fileBytes: AssetLimits.downloadBytes, projectBytes: AssetLimits.projectBytes)
+        public static let standard = Limits(fileBytes: AssetLimits.fileBytes, projectBytes: AssetLimits.projectBytes)
     }
 
     static let manifestName = SourceArchive.manifestName

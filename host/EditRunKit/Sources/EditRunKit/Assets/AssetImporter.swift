@@ -36,7 +36,7 @@ public enum AssetImporter {
         case .failure(let reject): return .failure(.rejected(reject))
         case .success(let real): size = real
         }
-        guard size <= AssetLimits.downloadBytes else { return .failure(.rejected(.tooLarge(size))) }
+        guard size <= AssetLimits.fileBytes else { return .failure(.rejected(.tooLarge(size))) }
         let ext = AssetName.fileExtension(of: name)
         guard let handle = try? FileHandle(forReadingFrom: staged.url) else { return .failure(.rejected(.unreadable)) }
         let prefix = (try? handle.read(upToCount: MagicBytes.prefixLength)) ?? Data()

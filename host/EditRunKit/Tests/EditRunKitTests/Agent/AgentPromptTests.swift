@@ -114,7 +114,7 @@ import Testing
         #expect(prompt.contains("Prefer drawing simple graphics in SwiftUI"))
         #expect(prompt.contains("well-known public-domain or permissively licensed sources"))
         #expect(prompt.contains("Mention each download in your summary"))
-        #expect(prompt.contains("1 MB per write_asset call, 10 MB per file, 50 MB per project, 10 downloads per request"))
+        #expect(prompt.contains("1 MB per write_asset call, 10 MB per file, 1 GB per project, 10 downloads per request"))
     }
 
     @Test func theAssetsSectionExplainsAttachmentsAreReferences() {

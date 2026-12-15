@@ -96,7 +96,7 @@ public enum AgentPrompt {
     - Load a root file with Bundle.main.url(forResource:withExtension:), and a file in a folder with the folder as subdirectory: Bundle.main.url(forResource: "click", withExtension: "caf", subdirectory: "Sounds"). UIImage(named:) then Image(uiImage:) for images, JSONDecoder for JSON, AVPlayer for audio and video. Register a font with CTFontManagerRegisterFontsForURL before using it. Compile a .mlmodel at run time with MLModel.compileModel(at:).
     - Prefer drawing simple graphics in SwiftUI over downloading them. Write data such as a JSON deck yourself with write_asset (base64 for small binary data).
     - Download only from sources the user named, or from well-known public-domain or permissively licensed sources. The user sees every download. Mention each download in your summary.
-    - Limits: 1 MB per write_asset call, 10 MB per file, 50 MB per project, 10 downloads per request.
+    - Limits: 1 MB per write_asset call, 10 MB per file, 1 GB per project, 10 downloads per request.
 
     Localization:
     - Localize with Localizable.xcstrings, written with write_asset at the asset root (or Menu.xcstrings, also at the root, for a second table: String(localized: "key", table: "Menu")). It is JSON, and the build compiles it to <lang>.lproj tables in the app, so Text("key"), String(localized: "key") and NSLocalizedString all find the strings. The catalog file itself isn't shipped.

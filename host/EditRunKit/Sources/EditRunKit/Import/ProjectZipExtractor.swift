@@ -19,9 +19,9 @@ public enum ProjectZipError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .notAZip: "The file isn't a zip archive."
-        case .archiveTooLarge: "The zip is too large to import (25 MB at most)."
-        case .tooManyEntries: "The zip has too many files to import (10,000 at most)."
-        case .extractedTooLarge(let n): "The zip expands to more than 150 MB (stopped at “\(n)”)."
+        case .archiveTooLarge: "The zip is too large to import (1 GB at most)."
+        case .tooManyEntries: "The zip has too many files to import (50,000 at most)."
+        case .extractedTooLarge(let n): "The zip expands to more than 2 GB (stopped at “\(n)”)."
         case .unsafePath(let n): "The zip contains an unsafe path: “\(n)”."
         case .symlink(let n): "The zip contains a symbolic link: “\(n)”."
         case .encrypted(let n): "The zip contains an encrypted file: “\(n)”."

@@ -147,6 +147,6 @@ import Foundation
     }
 
     @Test func theStandardLimitsMatchTheSpec() {
-        #expect(ImportLimits.standard == ImportLimits(maxCompressedBytes: 25 << 20, maxEntries: 10_000, maxExtractedBytes: 150 << 20))
+        #expect(ImportLimits.standard == ImportLimits(maxCompressedBytes: 1024 << 20, maxEntries: 50_000, maxExtractedBytes: 2048 << 20))
     }
 }

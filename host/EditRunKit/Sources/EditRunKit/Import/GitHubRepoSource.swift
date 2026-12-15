@@ -23,7 +23,7 @@ public enum GitHubImportError: Error, Equatable, LocalizedError {
         case .rateLimited: "GitHub's rate limit was hit. Wait a while, or add a GitHub token in Settings."
         case .refNotFound(let ref): "No branch, tag or commit named “\(ref)” in this repo."
         case .subdirNotFound(let dir): "The folder “\(dir)” isn't in the repo."
-        case .tooLarge: "The repo is too large to import (25 MB compressed at most)."
+        case .tooLarge: "The repo is too large to import (1 GB compressed at most)."
         case .timedOut: "GitHub took too long to answer."
         case .cancelled: "Cancelled."
         case .badResponse: "GitHub's answer wasn't what was expected."

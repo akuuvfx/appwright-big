@@ -4,7 +4,9 @@ import Foundation
 public enum AssetLimits {
     public static let writeBytes = 1 << 20
     public static let downloadBytes = 10 << 20
-    public static let projectBytes = 50 << 20
+    /// Per file, for files that come from an import or that the user adds. The agent's downloads keep `downloadBytes`.
+    public static let fileBytes = 250 << 20
+    public static let projectBytes = 1024 << 20
     public static let textReadBytes = 64 << 10
     public static let maxDownloadsPerRequest = 10
     public static let maxRedirects = 3

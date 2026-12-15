@@ -13,5 +13,5 @@ public struct ImportLimits: Equatable, Sendable {
         self.maxExtractedBytes = maxExtractedBytes
     }
 
-    public static let standard = ImportLimits(maxCompressedBytes: 25 << 20, maxEntries: 10_000, maxExtractedBytes: 150 << 20)
+    public static let standard = ImportLimits(maxCompressedBytes: 1024 << 20, maxEntries: 50_000, maxExtractedBytes: 2048 << 20)
 }

@@ -1,0 +1,74 @@
+name: build-ipa
+on: workflow_dispatch
+
+env:
+  # A changer en `xcode-27` pour un runner standard (plus lent, voir la note dans le chat).
+  RUNNER: xcode-27-xlarge
+
+jobs:
+  toolchain:
+    runs-on: xcode-27-xlarge
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 27.2
+        run: |
+          ls /Applications | grep -i xcode || true
+          X=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | head -1)
+          [ -n "$X" ] || { echo "Xcode 27.2 introuvable sur ce runner"; exit 1; }
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+          df -h /
+      - name: Install tools
+        run: brew install cmake ninja xcodegen
+      - name: Get Swift and LLVM sources
+        run: |
+          mkdir -p work/src && cd work/src
+          git clone --branch swift-6.4.2-RELEASE https://github.com/swiftlang/swift.git
+          swift/utils/update-checkout --clone --tag swift-6.4.2-RELEASE
+      - name: Apply toolchain patches
+        run: |
+          git -C work/src/swift apply "$PWD/patches/swift-0001-compiler-swiftsyntax-static-option.patch"
+          git -C work/src/llvm-project apply "$PWD/patches/llvm-0001-lld-macho-remove-platform-killswitch.patch"
+      - name: Build toolchain (long)
+        run: |
+          export JOBS_N=$(sysctl -n hw.ncpu)
+          scripts/build-host.sh
+          scripts/build-ios.sh ios
+          scripts/package-toolchain.sh ios
+          scripts/make-resource-dir.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toolchain-dist
+          path: |
+            work/dist/ToolchainKit.xcframework
+            work/dist/ToolchainKit-headers
+            work/dist/resource-dir
+          retention-days: 7
+          compression-level: 1
+
+  app:
+    needs: toolchain
+    runs-on: xcode-27-xlarge
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 27.2
+        run: |
+          X=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | head -1)
+          [ -n "$X" ] || { echo "Xcode 27.2 introuvable sur ce runner"; exit 1; }
+          sudo xcode-select -s "$X"
+      - name: Install tools
+        run: brew install cmake ninja xcodegen
+      - uses: actions/download-artifact@v4
+        with:
+          name: toolchain-dist
+          path: work/dist
+      - name: Build IPA
+        run: |
+          scripts/retag-plugins.sh ios
+          scripts/build-device-ipa.sh s1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Appwright-ipa
+          path: work/dist/Appwright-s1.ipa
