@@ -1,74 +1,119 @@
 name: build-ipa
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      attempt:
+        description: "Numero de tentative (la chaine se relance toute seule)"
+        default: "1"
+
+permissions:
+  contents: read
+  actions: write
 
 env:
-  # A changer en `xcode-27` pour un runner standard (plus lent, voir la note dans le chat).
-  RUNNER: xcode-27-xlarge
+  CCACHE_DIR: /Users/runner/ccache
+  CCACHE_MAXSIZE: 8G
+  CCACHE_COMPRESS: "1"
+  CMAKE_C_COMPILER_LAUNCHER: ccache
+  CMAKE_CXX_COMPILER_LAUNCHER: ccache
+  MAX_ATTEMPTS: "15"
 
 jobs:
-  toolchain:
-    runs-on: xcode-27-xlarge
-    timeout-minutes: 360
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
-      - name: Select Xcode 27.2
+
+      - name: Start time
+        run: echo "START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Select Xcode 27.2 and free disk
         run: |
           ls /Applications | grep -i xcode || true
           X=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | head -1)
           [ -n "$X" ] || { echo "Xcode 27.2 introuvable sur ce runner"; exit 1; }
           sudo xcode-select -s "$X"
           xcodebuild -version
-          df -h /
+          df -h / | tail -1
+          for x in /Applications/Xcode_*.app; do
+            [ "$x" = "$X" ] || sudo rm -rf "$x"
+          done
+          xcrun simctl delete all 2>/dev/null || true
+          sudo rm -rf /Library/Developer/CoreSimulator/Profiles/Runtimes/* 2>/dev/null || true
+          rm -rf "$HOME/hostedtoolcache" "$HOME/Library/Android" "$HOME/.dotnet" 2>/dev/null || true
+          df -h / | tail -1
+
       - name: Install tools
-        run: brew install cmake ninja xcodegen
-      - name: Get Swift and LLVM sources
+        run: brew install cmake ninja xcodegen ccache
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: /Users/runner/ccache
+          key: ccache-${{ github.run_id }}
+          restore-keys: ccache-
+
+      - name: Get Swift and LLVM sources (shallow, only the 6 repos needed)
         run: |
           mkdir -p work/src && cd work/src
-          git clone --branch swift-6.4.2-RELEASE https://github.com/swiftlang/swift.git
-          swift/utils/update-checkout --clone --tag swift-6.4.2-RELEASE
+          T=swift-6.4.2-RELEASE
+          git clone --depth 1 --branch $T https://github.com/swiftlang/swift.git
+          git clone --depth 1 --branch $T https://github.com/swiftlang/llvm-project.git
+          git clone --depth 1 --branch $T https://github.com/swiftlang/swift-corelibs-libdispatch.git
+          git clone --depth 1 --branch swift-6.4.x-DEVELOPMENT-SNAPSHOT-2026-09-15-a https://github.com/swiftlang/swift-cmark.git cmark
+          git clone --depth 1 --branch swift-6.4.x-DEVELOPMENT-SNAPSHOT-2026-11-19-a https://github.com/swiftlang/swift-syntax.git
+          git clone --depth 1 --branch swift-6.4.x-DEVELOPMENT-SNAPSHOT-2026-10-23-a https://github.com/swiftlang/swift-experimental-string-processing.git
+          df -h / | tail -1
+
       - name: Apply toolchain patches
         run: |
           git -C work/src/swift apply "$PWD/patches/swift-0001-compiler-swiftsyntax-static-option.patch"
           git -C work/src/llvm-project apply "$PWD/patches/llvm-0001-lld-macho-remove-platform-killswitch.patch"
-      - name: Build toolchain (long)
+
+      - name: Build toolchain (stops itself before the 6 h limit)
+        id: build
+        timeout-minutes: 320
+        env:
+          JOBS_N: "3"
         run: |
-          export JOBS_N=$(sysctl -n hw.ncpu)
           scripts/build-host.sh
           scripts/build-ios.sh ios
+
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /Users/runner/ccache
+          key: ccache-${{ github.run_id }}
+
+      - name: Package toolchain
+        if: steps.build.outcome == 'success'
+        run: |
           scripts/package-toolchain.sh ios
           scripts/make-resource-dir.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: toolchain-dist
-          path: |
-            work/dist/ToolchainKit.xcframework
-            work/dist/ToolchainKit-headers
-            work/dist/resource-dir
-          retention-days: 7
-          compression-level: 1
-
-  app:
-    needs: toolchain
-    runs-on: xcode-27-xlarge
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-      - name: Select Xcode 27.2
-        run: |
-          X=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | head -1)
-          [ -n "$X" ] || { echo "Xcode 27.2 introuvable sur ce runner"; exit 1; }
-          sudo xcode-select -s "$X"
-      - name: Install tools
-        run: brew install cmake ninja xcodegen
-      - uses: actions/download-artifact@v4
-        with:
-          name: toolchain-dist
-          path: work/dist
-      - name: Build IPA
-        run: |
           scripts/retag-plugins.sh ios
-          scripts/build-device-ipa.sh s1
+
+      - name: Build IPA
+        if: steps.build.outcome == 'success'
+        run: scripts/build-device-ipa.sh s1
+
       - uses: actions/upload-artifact@v4
+        if: steps.build.outcome == 'success'
         with:
           name: Appwright-ipa
           path: work/dist/Appwright-s1.ipa
+
+      - name: Relaunch itself if the build ran out of time
+        if: steps.build.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ELAPSED=$(( $(date +%s) - START ))
+          N=${{ inputs.attempt }}
+          echo "elapsed=${ELAPSED}s attempt=$N"
+          if [ "$ELAPSED" -gt 18000 ] && [ "$N" -lt "$MAX_ATTEMPTS" ]; then
+            gh workflow run build.yml -R "${{ github.repository }}" -f attempt=$(( N + 1 ))
+          else
+            echo "Echec reel (ou trop de tentatives): pas de relance."
+          fi
