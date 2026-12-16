@@ -30,18 +30,27 @@ jobs:
 
       - name: Select Xcode 27.2 and free disk
         run: |
-          ls /Applications | grep -i xcode || true
+          ls -la /Applications | grep -i xcode || true
           X=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | head -1)
           [ -n "$X" ] || { echo "Xcode 27.2 introuvable sur ce runner"; exit 1; }
-          sudo xcode-select -s "$X"
+          KEEP=$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$X")
+          echo "Xcode garde: $KEEP"
+          sudo xcode-select -s "$KEEP/Contents/Developer"
           xcodebuild -version
           df -h / | tail -1
-          for x in /Applications/Xcode_*.app; do
-            [ "$x" = "$X" ] || sudo rm -rf "$x"
+          # Supprime seulement les VRAIS dossiers Xcode differents de celui qu'on garde (jamais les liens).
+          for x in /Applications/Xcode*.app; do
+            [ -e "$x" ] || continue
+            [ -L "$x" ] && continue
+            R=$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$x")
+            [ "$R" = "$KEEP" ] || { echo "suppression $x"; sudo rm -rf "$x"; }
           done
           xcrun simctl delete all 2>/dev/null || true
           sudo rm -rf /Library/Developer/CoreSimulator/Profiles/Runtimes/* 2>/dev/null || true
           rm -rf "$HOME/hostedtoolcache" "$HOME/Library/Android" "$HOME/.dotnet" 2>/dev/null || true
+          # Re-selectionne et verifie que Xcode marche encore apres le menage.
+          sudo xcode-select -s "$KEEP/Contents/Developer"
+          xcodebuild -version
           df -h / | tail -1
 
       - name: Install tools
